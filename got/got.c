@@ -2576,7 +2576,8 @@ cmd_fetch(int argc, char *argv[])
 		goto done;
 
 	if (repo_path == NULL) {
-		error = got_worktree_open(&worktree, cwd, GOT_WORKTREE_GOT_DIR);
+		error = got_worktree_open_shared(&worktree, cwd,
+		    GOT_WORKTREE_GOT_DIR);
 		if (error && error->code != GOT_ERR_NOT_WORKTREE)
 			goto done;
 		else
@@ -4902,7 +4903,7 @@ cmd_log(int argc, char *argv[])
 		goto done;
 
 	if (repo_path == NULL) {
-		error = got_worktree_open(&worktree, cwd,
+		error = got_worktree_open_shared(&worktree, cwd,
 		    GOT_WORKTREE_GOT_DIR);
 		if (error && error->code != GOT_ERR_NOT_WORKTREE)
 			goto done;
@@ -4938,7 +4939,7 @@ cmd_log(int argc, char *argv[])
 	if (error != NULL)
 		goto done;
 
-	error = apply_unveil(got_repo_get_path(repo), 1,
+	error = apply_unveil_worktree_ro(got_repo_get_path(repo), 1,
 	    worktree ? got_worktree_get_root_path(worktree) : NULL);
 	if (error)
 		goto done;
@@ -5455,7 +5456,7 @@ cmd_diff(int argc, char *argv[])
 		goto done;
 
 	if (repo_path == NULL) {
-		error = got_worktree_open(&worktree, cwd,
+		error = got_worktree_open_shared(&worktree, cwd,
 		    GOT_WORKTREE_GOT_DIR);
 		if (error && error->code != GOT_ERR_NOT_WORKTREE)
 			goto done;
@@ -5504,7 +5505,7 @@ cmd_diff(int argc, char *argv[])
 		}
 	}
 
-	error = apply_unveil(got_repo_get_path(repo), 1,
+	error = apply_unveil_worktree_ro(got_repo_get_path(repo), 1,
 	    worktree ? got_worktree_get_root_path(worktree) : NULL);
 	if (error)
 		goto done;
@@ -6029,7 +6030,7 @@ cmd_blame(int argc, char *argv[])
 		goto done;
 
 	if (repo_path == NULL) {
-		error = got_worktree_open(&worktree, cwd,
+		error = got_worktree_open_shared(&worktree, cwd,
 		    GOT_WORKTREE_GOT_DIR);
 		if (error && error->code != GOT_ERR_NOT_WORKTREE)
 			goto done;
@@ -6434,7 +6435,7 @@ cmd_tree(int argc, char *argv[])
 		goto done;
 
 	if (repo_path == NULL) {
-		error = got_worktree_open(&worktree, cwd,
+		error = got_worktree_open_shared(&worktree, cwd,
 		    GOT_WORKTREE_GOT_DIR);
 		if (error && error->code != GOT_ERR_NOT_WORKTREE)
 			goto done;
@@ -6741,7 +6742,7 @@ cmd_status(int argc, char *argv[])
 	if (error != NULL)
 		goto done;
 
-	error = got_worktree_open(&worktree, cwd,
+	error = got_worktree_open_shared(&worktree, cwd,
 	    GOT_WORKTREE_GOT_DIR);
 	if (error) {
 		if (error->code == GOT_ERR_NOT_WORKTREE)
@@ -6754,7 +6755,7 @@ cmd_status(int argc, char *argv[])
 	if (error != NULL)
 		goto done;
 
-	error = apply_unveil(got_repo_get_path(repo), 1,
+	error = apply_unveil_worktree_ro(got_repo_get_path(repo), 1,
 	    got_worktree_get_root_path(worktree));
 	if (error)
 		goto done;
@@ -7010,7 +7011,7 @@ cmd_ref(int argc, char *argv[])
 	}
 
 	if (repo_path == NULL) {
-		error = got_worktree_open(&worktree, cwd,
+		error = got_worktree_open_shared(&worktree, cwd,
 		    GOT_WORKTREE_GOT_DIR);
 		if (error && error->code != GOT_ERR_NOT_WORKTREE)
 			goto done;
@@ -7045,7 +7046,7 @@ cmd_ref(int argc, char *argv[])
 	}
 #endif
 
-	error = apply_unveil(got_repo_get_path(repo), do_list,
+	error = apply_unveil_worktree_ro(got_repo_get_path(repo), do_list,
 	    worktree ? got_worktree_get_root_path(worktree) : NULL);
 	if (error)
 		goto done;
@@ -7389,8 +7390,13 @@ cmd_branch(int argc, char *argv[])
 		goto done;
 
 	if (repo_path == NULL) {
-		error = got_worktree_open(&worktree, cwd,
-		    GOT_WORKTREE_GOT_DIR);
+		if (do_list || do_show) {
+			error = got_worktree_open_shared(&worktree, cwd,
+			    GOT_WORKTREE_GOT_DIR);
+		} else {
+			error = got_worktree_open(&worktree, cwd,
+			    GOT_WORKTREE_GOT_DIR);
+		}
 		if (error && error->code != GOT_ERR_NOT_WORKTREE)
 			goto done;
 		else
@@ -7424,8 +7430,13 @@ cmd_branch(int argc, char *argv[])
 	}
 #endif
 
-	error = apply_unveil(got_repo_get_path(repo), do_list,
-	    worktree ? got_worktree_get_root_path(worktree) : NULL);
+	if (do_list || do_show) {
+		error = apply_unveil_worktree_ro(got_repo_get_path(repo), 1,
+		    worktree ? got_worktree_get_root_path(worktree) : NULL);
+	} else {
+		error = apply_unveil(got_repo_get_path(repo), 0,
+		    worktree ? got_worktree_get_root_path(worktree) : NULL);
+	}
 	if (error)
 		goto done;
 
@@ -8135,7 +8146,7 @@ cmd_tag(int argc, char *argv[])
 		goto done;
 
 	if (repo_path == NULL) {
-		error = got_worktree_open(&worktree, cwd,
+		error = got_worktree_open_shared(&worktree, cwd,
 		    GOT_WORKTREE_GOT_DIR);
 		if (error && error->code != GOT_ERR_NOT_WORKTREE)
 			goto done;
@@ -10223,7 +10234,8 @@ cmd_send(int argc, char *argv[])
 		goto done;
 
 	if (repo_path == NULL) {
-		error = got_worktree_open(&worktree, cwd, GOT_WORKTREE_GOT_DIR);
+		error = got_worktree_open_shared(&worktree, cwd,
+		    GOT_WORKTREE_GOT_DIR);
 		if (error && error->code != GOT_ERR_NOT_WORKTREE)
 			goto done;
 		else
@@ -14668,7 +14680,8 @@ cmd_cat(int argc, char *argv[])
 		goto done;
 
 	if (repo_path == NULL) {
-		error = got_worktree_open(&worktree, cwd, GOT_WORKTREE_GOT_DIR);
+		error = got_worktree_open_shared(&worktree, cwd,
+		    GOT_WORKTREE_GOT_DIR);
 		if (error && error->code != GOT_ERR_NOT_WORKTREE)
 			goto done;
 		if (worktree) {
@@ -14917,7 +14930,7 @@ cmd_info(int argc, char *argv[])
 		goto done;
 	}
 
-	error = got_worktree_open(&worktree, cwd, GOT_WORKTREE_GOT_DIR);
+	error = got_worktree_open_shared(&worktree, cwd, GOT_WORKTREE_GOT_DIR);
 	if (error) {
 		if (error->code == GOT_ERR_NOT_WORKTREE)
 			error = wrap_not_worktree_error(error, "info", cwd);
@@ -14934,7 +14947,8 @@ cmd_info(int argc, char *argv[])
 	if (pledge("stdio rpath flock unveil", NULL) == -1)
 		err(1, "pledge");
 #endif
-	error = apply_unveil(NULL, 0, got_worktree_get_root_path(worktree));
+	error = apply_unveil_worktree_ro(NULL, 0,
+	    got_worktree_get_root_path(worktree));
 	if (error)
 		goto done;
 
