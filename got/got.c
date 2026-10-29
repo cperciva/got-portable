@@ -325,8 +325,8 @@ get_editor(char **abspath)
 }
 
 static const struct got_error *
-apply_unveil(const char *repo_path, int repo_read_only,
-    const char *worktree_path)
+apply_unveil_internal(const char *repo_path, int repo_read_only,
+    const char *worktree_path, const char *worktree_perms)
 {
 	const struct got_error *err;
 
@@ -337,7 +337,7 @@ apply_unveil(const char *repo_path, int repo_read_only,
 	if (repo_path && unveil(repo_path, repo_read_only ? "r" : "rwc") != 0)
 		return got_error_from_errno2("unveil", repo_path);
 
-	if (worktree_path && unveil(worktree_path, "rwc") != 0)
+	if (worktree_path && unveil(worktree_path, worktree_perms) != 0)
 		return got_error_from_errno2("unveil", worktree_path);
 
 	if (unveil(GOT_TMPDIR_STR, "rwc") != 0)
@@ -351,6 +351,22 @@ apply_unveil(const char *repo_path, int repo_read_only,
 		return got_error_from_errno("unveil");
 
 	return NULL;
+}
+
+static const struct got_error *
+apply_unveil(const char *repo_path, int repo_read_only,
+    const char *worktree_path)
+{
+	return apply_unveil_internal(repo_path, repo_read_only,
+	    worktree_path, "rwc");
+}
+
+static const struct got_error *
+apply_unveil_worktree_ro(const char *repo_path, int repo_read_only,
+    const char *worktree_path)
+{
+	return apply_unveil_internal(repo_path, repo_read_only,
+	    worktree_path, "r");
 }
 
 __dead static void
